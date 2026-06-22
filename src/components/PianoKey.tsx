@@ -44,15 +44,15 @@ export function PianoKey({
   const depth = isBlack ? BLACK_KEY_DEPTH : WHITE_KEY_DEPTH;
 
   const keyBottomY = isBlack
-    ? PIANO_BODY_HEIGHT + WHITE_KEY_HEIGHT + 0.001
+    ? PIANO_BODY_HEIGHT + WHITE_KEY_HEIGHT + 0.006
     : PIANO_BODY_HEIGHT - 0.004;
-  const keyBackZ = isBlack ? frontZ + BLACK_KEY_Z_OFFSET - depth : frontZ - depth;
+  const keyBackZ = isBlack ? frontZ + BLACK_KEY_Z_OFFSET + depth : frontZ + depth;
 
   const pivotY = keyBottomY;
   const pivotZ = isBlack ? frontZ + BLACK_KEY_Z_OFFSET : frontZ;
 
   const meshOffsetY = height / 2;
-  const meshOffsetZ = -depth / 2;
+  const meshOffsetZ = depth / 2;
 
   useFrame((_, delta) => {
     if (!pivotRef.current) return;
@@ -106,12 +106,41 @@ export function PianoKey({
           >
             <boxGeometry args={[width, height, depth]} />
             <meshStandardMaterial
-              color={hovered ? '#2a2a2a' : '#0d0d0d'}
-              emissive={hovered ? '#222222' : '#000000'}
-              emissiveIntensity={hovered ? 0.4 : 0}
-              roughness={0.35}
-              metalness={0.1}
+              color={hovered ? '#1f1f1f' : '#0a0a0a'}
+              emissive={hovered ? '#333333' : '#000000'}
+              emissiveIntensity={hovered ? 0.5 : 0}
+              roughness={0.25}
+              metalness={0.2}
             />
+          </mesh>
+          <mesh
+            position={[0, meshOffsetY + height / 2 - 0.001, meshOffsetZ]}
+            onPointerDown={handlePointerDown}
+            onPointerUp={handlePointerUp}
+            onPointerOver={(e) => {
+              e.stopPropagation();
+              setHovered(true);
+            }}
+            onPointerOut={handlePointerOut}
+          >
+            <boxGeometry args={[width - 0.004, 0.002, depth - 0.004]} />
+            <meshStandardMaterial
+              color={hovered ? '#2a2a2a' : '#151515'}
+              roughness={0.15}
+              metalness={0.3}
+            />
+          </mesh>
+          <mesh
+            position={[-width / 2 + 0.0015, meshOffsetY, meshOffsetZ]}
+          >
+            <boxGeometry args={[0.003, height, depth]} />
+            <meshStandardMaterial color="#1a1a1a" roughness={0.6} />
+          </mesh>
+          <mesh
+            position={[width / 2 - 0.0015, meshOffsetY, meshOffsetZ]}
+          >
+            <boxGeometry args={[0.003, height, depth]} />
+            <meshStandardMaterial color="#1a1a1a" roughness={0.6} />
           </mesh>
         </group>
       </group>

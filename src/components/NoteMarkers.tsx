@@ -28,7 +28,7 @@ function getKeyPosition(key: PianoKeyData, whiteNoteMap: Map<string, number>, fr
   if (!key.isBlack) {
     return {
       x: getWhiteKeyX(key.whiteIndex),
-      z: frontZ - 0.05,
+      z: frontZ + 0.05,
       baseY: PIANO_BODY_HEIGHT + WHITE_KEY_HEIGHT + 0.05,
     };
   }
@@ -38,7 +38,7 @@ function getKeyPosition(key: PianoKeyData, whiteNoteMap: Map<string, number>, fr
   const whiteIdx = whiteNoteMap.get(precedingWhiteNote) ?? 0;
   return {
     x: getWhiteKeyX(whiteIdx) + pitch / 2,
-    z: frontZ - 0.11,
+    z: frontZ + 0.11,
     baseY: PIANO_BODY_HEIGHT + WHITE_KEY_HEIGHT + 0.07,
   };
 }

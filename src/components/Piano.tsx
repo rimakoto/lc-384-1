@@ -1,11 +1,12 @@
 import { useCallback, useMemo } from 'react';
-import { PianoBody } from './PianoBody';
+import { PianoBody, KEYBOARD_FRONT_Z } from './PianoBody';
 import { PianoKey } from './PianoKey';
 import { Hammer } from './Hammer';
 import { NoteMarkers } from './NoteMarkers';
 import {
   PIANO_KEYS,
   WHITE_KEYS,
+  BLACK_KEYS,
   getWhiteKeyX,
   getBlackKeyX,
   WHITE_KEY_DEPTH,
@@ -29,7 +30,7 @@ function findPrecedingWhiteIndex(blackKey: PianoKeyData, whiteNoteMap: Map<strin
   return 0;
 }
 
-const KEYBOARD_FRONT_Z = 0.02;
+const HAMMER_Z_OFFSET = 0.12;
 
 export function Piano() {
   const { playNote, stopNote, ensureContext } = useAudioEngine();
@@ -72,7 +73,7 @@ export function Piano() {
 
   const blackKeyElements = useMemo(
     () =>
-      PIANO_KEYS.filter((k) => k.isBlack).map((key) => {
+      BLACK_KEYS.map((key) => {
         const precedingWhiteIdx = findPrecedingWhiteIndex(key, whiteNoteMap);
         const x = getBlackKeyX(precedingWhiteIdx);
         return (
@@ -90,7 +91,7 @@ export function Piano() {
     [handlePress, handleRelease, whiteNoteMap],
   );
 
-  const hammers = useMemo(
+  const whiteHammers = useMemo(
     () =>
       WHITE_KEYS.map((key) => {
         const x = getWhiteKeyX(key.whiteIndex);
@@ -98,7 +99,7 @@ export function Piano() {
           <Hammer
             key={`h-${key.note}`}
             x={x}
-            z={KEYBOARD_FRONT_Z - WHITE_KEY_DEPTH + 0.02}
+            z={KEYBOARD_FRONT_Z + WHITE_KEY_DEPTH + HAMMER_Z_OFFSET}
             isPressed={isNotePressed(key.note)}
           />
         );
@@ -106,12 +107,31 @@ export function Piano() {
     [isNotePressed],
   );
 
+  const blackHammers = useMemo(
+    () =>
+      BLACK_KEYS.map((key) => {
+        const precedingWhiteIdx = findPrecedingWhiteIndex(key, whiteNoteMap);
+        const x = getBlackKeyX(precedingWhiteIdx);
+        return (
+          <Hammer
+            key={`h-${key.note}`}
+            x={x}
+            z={KEYBOARD_FRONT_Z + WHITE_KEY_DEPTH + HAMMER_Z_OFFSET}
+            isPressed={isNotePressed(key.note)}
+            isBlack
+          />
+        );
+      }),
+    [isNotePressed, whiteNoteMap],
+  );
+
   return (
     <group position={[0, 0, 0]}>
       <PianoBody />
       {whiteKeyElements}
       {blackKeyElements}
-      {hammers}
+      {whiteHammers}
+      {blackHammers}
       <NoteMarkers frontZ={KEYBOARD_FRONT_Z} />
     </group>
   );

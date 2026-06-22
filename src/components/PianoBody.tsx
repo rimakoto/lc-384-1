@@ -7,6 +7,7 @@ import {
 } from '@/utils/pianoKeys';
 
 export const PIANO_BODY_HEIGHT = 0.2;
+export const KEYBOARD_FRONT_Z = -0.335;
 
 const TOTAL_WHITE_WIDTH = WHITE_KEYS.length * (WHITE_KEY_WIDTH + WHITE_KEY_GAP) - WHITE_KEY_GAP;
 
@@ -39,6 +40,11 @@ export function PianoBody() {
       <mesh position={[0, bodyHeight - 0.006, keyboardBackZ - 0.02]} receiveShadow>
         <boxGeometry args={[TOTAL_WHITE_WIDTH + 0.04, 0.012, WHITE_KEY_DEPTH + 0.02]} />
         <meshStandardMaterial color="#050508" roughness={1} />
+      </mesh>
+
+      <mesh position={[0, bodyHeight + 0.002, keyboardBackZ - 0.02]} castShadow>
+        <boxGeometry args={[TOTAL_WHITE_WIDTH + 0.06, 0.035, 0.2]} />
+        <meshStandardMaterial color="#0a0a0f" roughness={0.45} metalness={0.45} />
       </mesh>
 
       <mesh position={[0, bodyHeight + 0.004, 0.2]} receiveShadow>

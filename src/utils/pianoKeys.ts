@@ -50,10 +50,10 @@ export const WHITE_KEY_WIDTH = 0.06;
 export const WHITE_KEY_GAP = 0.004;
 export const WHITE_KEY_HEIGHT = 0.02;
 export const WHITE_KEY_DEPTH = 0.32;
-export const BLACK_KEY_WIDTH = 0.036;
-export const BLACK_KEY_HEIGHT = 0.038;
-export const BLACK_KEY_DEPTH = 0.18;
-export const BLACK_KEY_Z_OFFSET = -0.055;
+export const BLACK_KEY_WIDTH = 0.042;
+export const BLACK_KEY_HEIGHT = 0.042;
+export const BLACK_KEY_DEPTH = 0.2;
+export const BLACK_KEY_Z_OFFSET = -0.07;
 
 export function getWhiteKeyX(whiteIdx: number): number {
   const pitch = WHITE_KEY_WIDTH + WHITE_KEY_GAP;
