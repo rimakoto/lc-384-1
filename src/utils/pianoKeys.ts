@@ -47,16 +47,19 @@ export const WHITE_KEYS = PIANO_KEYS.filter((k) => !k.isBlack);
 export const BLACK_KEYS = PIANO_KEYS.filter((k) => k.isBlack);
 
 export const WHITE_KEY_WIDTH = 0.06;
+export const WHITE_KEY_GAP = 0.004;
 export const WHITE_KEY_HEIGHT = 0.02;
 export const WHITE_KEY_DEPTH = 0.32;
 export const BLACK_KEY_WIDTH = 0.036;
-export const BLACK_KEY_HEIGHT = 0.035;
-export const BLACK_KEY_DEPTH = 0.19;
+export const BLACK_KEY_HEIGHT = 0.038;
+export const BLACK_KEY_DEPTH = 0.18;
+export const BLACK_KEY_Z_OFFSET = -0.055;
 
 export function getWhiteKeyX(whiteIdx: number): number {
-  return (whiteIdx - (WHITE_KEYS.length - 1) / 2) * WHITE_KEY_WIDTH;
+  const pitch = WHITE_KEY_WIDTH + WHITE_KEY_GAP;
+  return (whiteIdx - (WHITE_KEYS.length - 1) / 2) * pitch;
 }
 
 export function getBlackKeyX(whiteIdx: number): number {
-  return getWhiteKeyX(whiteIdx) + WHITE_KEY_WIDTH / 2;
+  return getWhiteKeyX(whiteIdx) + (WHITE_KEY_WIDTH + WHITE_KEY_GAP) / 2;
 }

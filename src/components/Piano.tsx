@@ -7,16 +7,12 @@ import {
   PIANO_KEYS,
   WHITE_KEYS,
   getWhiteKeyX,
+  getBlackKeyX,
   WHITE_KEY_DEPTH,
-  WHITE_KEY_WIDTH,
   type PianoKeyData,
 } from '@/utils/pianoKeys';
 import { usePianoStore } from '@/store/pianoStore';
 import { useAudioEngine } from '@/hooks/useAudioEngine';
-
-function getBlackKeyXFromWhiteIdx(whiteIdx: number): number {
-  return getWhiteKeyX(whiteIdx) + WHITE_KEY_WIDTH / 2;
-}
 
 function buildWhiteNoteIndexMap(): Map<string, number> {
   const map = new Map<string, number>();
@@ -33,10 +29,10 @@ function findPrecedingWhiteIndex(blackKey: PianoKeyData, whiteNoteMap: Map<strin
   return 0;
 }
 
+const KEYBOARD_FRONT_Z = 0.02;
+
 export function Piano() {
   const { playNote, stopNote, ensureContext } = useAudioEngine();
-  const pressNote = usePianoStore((s) => s.pressNote);
-  const releaseNote = usePianoStore((s) => s.releaseNote);
   const isNotePressed = usePianoStore((s) => s.isNotePressed);
 
   const whiteNoteMap = useMemo(buildWhiteNoteIndexMap, []);
@@ -44,18 +40,16 @@ export function Piano() {
   const handlePress = useCallback(
     (note: string, freq: number) => {
       ensureContext();
-      pressNote(note);
       playNote(freq, note);
     },
-    [ensureContext, pressNote, playNote],
+    [ensureContext, playNote],
   );
 
   const handleRelease = useCallback(
     (note: string) => {
-      releaseNote(note);
       stopNote(note);
     },
-    [releaseNote, stopNote],
+    [stopNote],
   );
 
   const whiteKeyElements = useMemo(
@@ -65,34 +59,35 @@ export function Piano() {
         return (
           <PianoKey
             key={key.note}
-            data={key}
+            note={key.note}
             x={x}
-            isPressed={isNotePressed(key.note)}
+            frontZ={KEYBOARD_FRONT_Z}
             onPress={() => handlePress(key.note, key.frequency)}
             onRelease={() => handleRelease(key.note)}
           />
         );
       }),
-    [isNotePressed, handlePress, handleRelease],
+    [handlePress, handleRelease],
   );
 
   const blackKeyElements = useMemo(
     () =>
       PIANO_KEYS.filter((k) => k.isBlack).map((key) => {
         const precedingWhiteIdx = findPrecedingWhiteIndex(key, whiteNoteMap);
-        const x = getBlackKeyXFromWhiteIdx(precedingWhiteIdx);
+        const x = getBlackKeyX(precedingWhiteIdx);
         return (
           <PianoKey
             key={key.note}
-            data={key}
+            note={key.note}
+            isBlack
             x={x}
-            isPressed={isNotePressed(key.note)}
+            frontZ={KEYBOARD_FRONT_Z}
             onPress={() => handlePress(key.note, key.frequency)}
             onRelease={() => handleRelease(key.note)}
           />
         );
       }),
-    [isNotePressed, handlePress, handleRelease, whiteNoteMap],
+    [handlePress, handleRelease, whiteNoteMap],
   );
 
   const hammers = useMemo(
@@ -103,7 +98,7 @@ export function Piano() {
           <Hammer
             key={`h-${key.note}`}
             x={x}
-            z={-WHITE_KEY_DEPTH / 2 - 0.05}
+            z={KEYBOARD_FRONT_Z - WHITE_KEY_DEPTH + 0.02}
             isPressed={isNotePressed(key.note)}
           />
         );
@@ -117,7 +112,7 @@ export function Piano() {
       {whiteKeyElements}
       {blackKeyElements}
       {hammers}
-      <NoteMarkers />
+      <NoteMarkers frontZ={KEYBOARD_FRONT_Z} />
     </group>
   );
 }

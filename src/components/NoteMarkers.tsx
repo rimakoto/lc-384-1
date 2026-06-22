@@ -6,12 +6,16 @@ import {
   PIANO_KEYS,
   WHITE_KEYS,
   getWhiteKeyX,
-  WHITE_KEY_DEPTH,
-  WHITE_KEY_WIDTH,
   WHITE_KEY_HEIGHT,
+  WHITE_KEY_WIDTH,
+  WHITE_KEY_GAP,
   type PianoKeyData,
 } from '@/utils/pianoKeys';
 import { PIANO_BODY_HEIGHT } from './PianoBody';
+
+interface NoteMarkersProps {
+  frontZ?: number;
+}
 
 function buildWhiteNoteIndexMap(): Map<string, number> {
   const map = new Map<string, number>();
@@ -19,22 +23,27 @@ function buildWhiteNoteIndexMap(): Map<string, number> {
   return map;
 }
 
-function getKeyPosition(key: PianoKeyData, whiteNoteMap: Map<string, number>) {
+function getKeyPosition(key: PianoKeyData, whiteNoteMap: Map<string, number>, frontZ: number) {
+  const pitch = WHITE_KEY_WIDTH + WHITE_KEY_GAP;
   if (!key.isBlack) {
-    return { x: getWhiteKeyX(key.whiteIndex), z: 0, baseY: PIANO_BODY_HEIGHT + WHITE_KEY_HEIGHT + 0.05 };
+    return {
+      x: getWhiteKeyX(key.whiteIndex),
+      z: frontZ - 0.05,
+      baseY: PIANO_BODY_HEIGHT + WHITE_KEY_HEIGHT + 0.05,
+    };
   }
   const baseNote = key.note.replace('#', '');
   const octaveStr = key.note.match(/\d+/)?.[0] ?? '4';
   const precedingWhiteNote = baseNote + octaveStr;
   const whiteIdx = whiteNoteMap.get(precedingWhiteNote) ?? 0;
   return {
-    x: getWhiteKeyX(whiteIdx) + WHITE_KEY_WIDTH / 2,
-    z: -WHITE_KEY_DEPTH / 2 + 0.08,
-    baseY: PIANO_BODY_HEIGHT + WHITE_KEY_HEIGHT + 0.05,
+    x: getWhiteKeyX(whiteIdx) + pitch / 2,
+    z: frontZ - 0.11,
+    baseY: PIANO_BODY_HEIGHT + WHITE_KEY_HEIGHT + 0.07,
   };
 }
 
-export function NoteMarkers() {
+export function NoteMarkers({ frontZ = 0 }: NoteMarkersProps) {
   const markersVisible = usePianoStore((s) => s.markersVisible);
   const markerMap = usePianoStore((s) => s.markerMap);
   const refs = useRef<Map<string, THREE.Mesh>>(new Map());
@@ -57,7 +66,7 @@ export function NoteMarkers() {
       {PIANO_KEYS.map((key) => {
         const color = markerMap[key.note];
         if (!color) return null;
-        const pos = getKeyPosition(key, whiteNoteMap);
+        const pos = getKeyPosition(key, whiteNoteMap, frontZ);
         return (
           <mesh
             key={key.note}
@@ -69,7 +78,7 @@ export function NoteMarkers() {
             }}
             position={[pos.x, pos.baseY, pos.z]}
           >
-            <sphereGeometry args={[0.018, 20, 20]} />
+            <sphereGeometry args={[0.016, 20, 20]} />
             <meshStandardMaterial
               color={color}
               emissive={color}

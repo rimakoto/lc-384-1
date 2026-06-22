@@ -6,8 +6,8 @@ import * as THREE from 'three';
 import { Piano } from '@/components/Piano';
 import { ControlPanel } from '@/components/ControlPanel';
 
-const CAMERA_DEFAULT = new THREE.Vector3(2.8, 2.3, 3.6);
-const TARGET_DEFAULT = new THREE.Vector3(0, 0.35, 0);
+const CAMERA_DEFAULT = new THREE.Vector3(1.8, 1.3, 2.2);
+const TARGET_DEFAULT = new THREE.Vector3(0, 0.22, 0);
 
 interface CameraControllerProps {
   resetSignal: number;
@@ -37,7 +37,7 @@ function CameraController({ resetSignal }: CameraControllerProps) {
       maxDistance={9}
       maxPolarAngle={Math.PI / 2 - 0.05}
       minPolarAngle={0.2}
-      target={[0, 0.35, 0]}
+      target={[0, 0.22, 0]}
     />
   );
 }
@@ -142,13 +142,13 @@ export default function Home() {
       <Canvas
         shadows
         dpr={[1, 2]}
-        camera={{ position: [2.8, 2.3, 3.6], fov: 45, near: 0.1, far: 100 }}
+        camera={{ position: [1.8, 1.3, 2.2], fov: 45, near: 0.1, far: 100 }}
         gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.15 }}
       >
         <Scene resetSignal={resetSignal} />
       </Canvas>
 
-      <ControlPanel onResetCamera={handleResetCamera} />
+      <ControlPanel onResetView={handleResetCamera} />
     </div>
   );
 }

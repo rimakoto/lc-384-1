@@ -8,74 +8,157 @@ import {
   BLACK_KEY_WIDTH,
   BLACK_KEY_HEIGHT,
   BLACK_KEY_DEPTH,
-  type PianoKeyData,
+  BLACK_KEY_Z_OFFSET,
 } from '@/utils/pianoKeys';
 import { PIANO_BODY_HEIGHT } from './PianoBody';
+import { usePianoStore } from '@/store/pianoStore';
 
 interface PianoKeyProps {
-  data: PianoKeyData;
+  note: string;
+  isBlack?: boolean;
   x: number;
-  isPressed: boolean;
-  onPress: () => void;
-  onRelease: () => void;
+  z?: number;
+  frontZ?: number;
+  onPress?: () => void;
+  onRelease?: () => void;
 }
 
-export function PianoKey({ data, x, isPressed, onPress, onRelease }: PianoKeyProps) {
-  const meshRef = useRef<THREE.Mesh>(null);
+export function PianoKey({
+  note,
+  isBlack = false,
+  x,
+  frontZ = 0,
+  onPress,
+  onRelease,
+}: PianoKeyProps) {
+  const pivotRef = useRef<THREE.Group>(null);
   const [hovered, setHovered] = useState(false);
+  const isPressed = usePianoStore((s) => s.pressedNotes.has(note));
+  const markerEditMode = usePianoStore((s) => s.markerEditMode);
+  const toggleMarker = usePianoStore((s) => s.toggleMarker);
+  const pressNote = usePianoStore((s) => s.pressNote);
+  const releaseNote = usePianoStore((s) => s.releaseNote);
 
-  const isBlack = data.isBlack;
   const width = isBlack ? BLACK_KEY_WIDTH : WHITE_KEY_WIDTH;
   const height = isBlack ? BLACK_KEY_HEIGHT : WHITE_KEY_HEIGHT;
   const depth = isBlack ? BLACK_KEY_DEPTH : WHITE_KEY_DEPTH;
 
-  const baseY = PIANO_BODY_HEIGHT + (isBlack ? WHITE_KEY_HEIGHT + BLACK_KEY_HEIGHT / 2 : WHITE_KEY_HEIGHT / 2);
-  const pressedY = baseY - (isBlack ? 0.008 : 0.012);
+  const keyBottomY = isBlack
+    ? PIANO_BODY_HEIGHT + WHITE_KEY_HEIGHT + 0.001
+    : PIANO_BODY_HEIGHT - 0.004;
+  const keyBackZ = isBlack ? frontZ + BLACK_KEY_Z_OFFSET - depth : frontZ - depth;
 
-  const targetY = isPressed ? pressedY : baseY;
-  const targetRot = isPressed ? -0.025 : 0;
+  const pivotY = keyBottomY;
+  const pivotZ = isBlack ? frontZ + BLACK_KEY_Z_OFFSET : frontZ;
+
+  const meshOffsetY = height / 2;
+  const meshOffsetZ = -depth / 2;
 
   useFrame((_, delta) => {
-    if (!meshRef.current) return;
-    const k = Math.min(delta * 35, 1);
-    meshRef.current.position.y += (targetY - meshRef.current.position.y) * k;
-    meshRef.current.rotation.x += (targetRot - meshRef.current.rotation.x) * k;
+    if (!pivotRef.current) return;
+    const speed = isPressed ? 45 : 22;
+    const target = isPressed ? -0.07 : 0;
+    pivotRef.current.rotation.x += (target - pivotRef.current.rotation.x) * Math.min(delta * speed, 1);
   });
 
-  const color = isBlack ? '#141414' : hovered ? '#fffdf5' : '#f5f1e8';
-  const emissive = hovered && !isPressed ? (isBlack ? '#2a2a2a' : '#fff0a8') : '#000000';
+  const handlePointerDown = (e: any) => {
+    e.stopPropagation();
+    if (markerEditMode) {
+      toggleMarker(note);
+      return;
+    }
+    pressNote(note);
+    onPress?.();
+  };
+
+  const handlePointerUp = (e: any) => {
+    e.stopPropagation();
+    if (markerEditMode) return;
+    releaseNote(note);
+    onRelease?.();
+  };
+
+  const handlePointerOut = (e: any) => {
+    e.stopPropagation();
+    setHovered(false);
+    if (markerEditMode) return;
+    if (isPressed) {
+      releaseNote(note);
+      onRelease?.();
+    }
+  };
+
+  if (isBlack) {
+    return (
+      <group position={[x, pivotY, pivotZ]}>
+        <group ref={pivotRef}>
+          <mesh
+            position={[0, meshOffsetY, meshOffsetZ]}
+            onPointerDown={handlePointerDown}
+            onPointerUp={handlePointerUp}
+            onPointerOver={(e) => {
+              e.stopPropagation();
+              setHovered(true);
+            }}
+            onPointerOut={handlePointerOut}
+            castShadow
+            receiveShadow
+          >
+            <boxGeometry args={[width, height, depth]} />
+            <meshStandardMaterial
+              color={hovered ? '#2a2a2a' : '#0d0d0d'}
+              emissive={hovered ? '#222222' : '#000000'}
+              emissiveIntensity={hovered ? 0.4 : 0}
+              roughness={0.35}
+              metalness={0.1}
+            />
+          </mesh>
+        </group>
+      </group>
+    );
+  }
 
   return (
-    <mesh
-      ref={meshRef}
-      position={[x, baseY, isBlack ? -WHITE_KEY_DEPTH / 2 + BLACK_KEY_DEPTH / 2 + 0.01 : 0]}
-      castShadow
-      receiveShadow
-      onPointerDown={(e) => {
-        e.stopPropagation();
-        onPress();
-      }}
-      onPointerUp={(e) => {
-        e.stopPropagation();
-        onRelease();
-      }}
-      onPointerLeave={() => {
-        setHovered(false);
-        onRelease();
-      }}
-      onPointerOver={(e) => {
-        e.stopPropagation();
-        setHovered(true);
-      }}
-    >
-      <boxGeometry args={[width, height, depth]} />
-      <meshStandardMaterial
-        color={color}
-        emissive={emissive}
-        emissiveIntensity={0.35}
-        roughness={isBlack ? 0.55 : 0.4}
-        metalness={isBlack ? 0.05 : 0.02}
-      />
-    </mesh>
+    <group position={[x, pivotY, pivotZ]}>
+      <group ref={pivotRef}>
+        <mesh
+          position={[0, meshOffsetY, meshOffsetZ]}
+          onPointerDown={handlePointerDown}
+          onPointerUp={handlePointerUp}
+          onPointerOver={(e) => {
+            e.stopPropagation();
+            setHovered(true);
+          }}
+          onPointerOut={handlePointerOut}
+          castShadow
+          receiveShadow
+        >
+          <boxGeometry args={[width, height, depth]} />
+          <meshStandardMaterial
+            color={hovered ? '#fffef7' : '#f5f1e6'}
+            emissive={hovered ? '#fff8e1' : '#000000'}
+            emissiveIntensity={hovered ? 0.15 : 0}
+            roughness={0.65}
+            metalness={0.05}
+          />
+          <mesh position={[0, height / 2 - 0.001, 0]}>
+            <boxGeometry args={[width - 0.003, 0.002, depth - 0.003]} />
+            <meshStandardMaterial color="#ffffff" roughness={0.35} />
+          </mesh>
+          <mesh position={[-width / 2 + 0.001, 0, 0]}>
+            <boxGeometry args={[0.002, height, depth]} />
+            <meshStandardMaterial color="#8a8470" roughness={0.95} />
+          </mesh>
+          <mesh position={[width / 2 - 0.001, 0, 0]}>
+            <boxGeometry args={[0.002, height, depth]} />
+            <meshStandardMaterial color="#8a8470" roughness={0.95} />
+          </mesh>
+          <mesh position={[0, 0, depth / 2 - 0.006]}>
+            <boxGeometry args={[width - 0.003, height, 0.012]} />
+            <meshStandardMaterial color="#c0b8a5" roughness={0.85} />
+          </mesh>
+        </mesh>
+      </group>
+    </group>
   );
 }
