@@ -1,0 +1,85 @@
+import { useMemo, useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
+import * as THREE from 'three';
+import { usePianoStore } from '@/store/pianoStore';
+import {
+  PIANO_KEYS,
+  WHITE_KEYS,
+  getWhiteKeyX,
+  WHITE_KEY_DEPTH,
+  WHITE_KEY_WIDTH,
+  WHITE_KEY_HEIGHT,
+  type PianoKeyData,
+} from '@/utils/pianoKeys';
+import { PIANO_BODY_HEIGHT } from './PianoBody';
+
+function buildWhiteNoteIndexMap(): Map<string, number> {
+  const map = new Map<string, number>();
+  WHITE_KEYS.forEach((k) => map.set(k.note, k.whiteIndex));
+  return map;
+}
+
+function getKeyPosition(key: PianoKeyData, whiteNoteMap: Map<string, number>) {
+  if (!key.isBlack) {
+    return { x: getWhiteKeyX(key.whiteIndex), z: 0, baseY: PIANO_BODY_HEIGHT + WHITE_KEY_HEIGHT + 0.05 };
+  }
+  const baseNote = key.note.replace('#', '');
+  const octaveStr = key.note.match(/\d+/)?.[0] ?? '4';
+  const precedingWhiteNote = baseNote + octaveStr;
+  const whiteIdx = whiteNoteMap.get(precedingWhiteNote) ?? 0;
+  return {
+    x: getWhiteKeyX(whiteIdx) + WHITE_KEY_WIDTH / 2,
+    z: -WHITE_KEY_DEPTH / 2 + 0.08,
+    baseY: PIANO_BODY_HEIGHT + WHITE_KEY_HEIGHT + 0.05,
+  };
+}
+
+export function NoteMarkers() {
+  const markersVisible = usePianoStore((s) => s.markersVisible);
+  const markerMap = usePianoStore((s) => s.markerMap);
+  const refs = useRef<Map<string, THREE.Mesh>>(new Map());
+  const whiteNoteMap = useMemo(buildWhiteNoteIndexMap, []);
+
+  useFrame((state) => {
+    const t = state.clock.elapsedTime;
+    refs.current.forEach((mesh) => {
+      if (mesh) {
+        const target = mesh.userData.baseY + Math.sin(t * 2 + mesh.position.x * 5) * 0.004;
+        mesh.position.y += (target - mesh.position.y) * 0.12;
+      }
+    });
+  });
+
+  if (!markersVisible) return null;
+
+  return (
+    <group>
+      {PIANO_KEYS.map((key) => {
+        const color = markerMap[key.note];
+        if (!color) return null;
+        const pos = getKeyPosition(key, whiteNoteMap);
+        return (
+          <mesh
+            key={key.note}
+            ref={(el) => {
+              if (el) {
+                el.userData.baseY = pos.baseY;
+                refs.current.set(key.note, el);
+              }
+            }}
+            position={[pos.x, pos.baseY, pos.z]}
+          >
+            <sphereGeometry args={[0.018, 20, 20]} />
+            <meshStandardMaterial
+              color={color}
+              emissive={color}
+              emissiveIntensity={0.9}
+              roughness={0.2}
+              metalness={0.1}
+            />
+          </mesh>
+        );
+      })}
+    </group>
+  );
+}
